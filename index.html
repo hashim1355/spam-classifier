@@ -1,185 +1,177 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Serverless Spam Classifier</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spam Classifier</title>
   <style>
-    * { box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #0f172a;
-      color: #e2e8f0;
-      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      background-color: #f7f7f7;
+      color: #222;
       margin: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
+      padding: 40px 15px;
     }
-    .card {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 14px;
-      padding: 32px;
-      width: 100%;
-      max-width: 620px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #d4d4d4;
+      padding: 25px;
     }
-    h1 {
-      margin: 0 0 8px;
-      font-size: 24px;
-      color: #f8fafc;
+    h2 {
+      margin-top: 0;
+      margin-bottom: 6px;
+      font-size: 22px;
     }
-    .subtitle {
-      margin: 0 0 22px;
+    p.info {
+      margin-top: 0;
+      margin-bottom: 18px;
+      font-size: 13px;
+      color: #555;
+    }
+    label {
+      display: block;
       font-size: 14px;
-      color: #94a3b8;
+      font-weight: bold;
+      margin-bottom: 6px;
     }
     textarea {
       width: 100%;
-      height: 130px;
-      padding: 14px;
-      border-radius: 10px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: #f8fafc;
-      font-size: 15px;
+      height: 120px;
+      padding: 10px;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      border: 1px solid #bbb;
+      box-sizing: border-box;
       resize: vertical;
-      outline: none;
     }
-    textarea:focus { border-color: #38bdf8; }
-    .samples {
-      display: flex;
-      gap: 8px;
-      margin: 12px 0 18px;
-      flex-wrap: wrap;
+    .buttons {
+      margin-top: 12px;
     }
-    .sample-btn {
-      background: #334155;
-      color: #cbd5e1;
-      border: none;
-      padding: 6px 12px;
-      border-radius: 6px;
-      font-size: 12px;
+    button {
+      padding: 9px 18px;
+      font-size: 14px;
       cursor: pointer;
+      border: 1px solid #222;
+      background-color: #222;
+      color: #fff;
+      margin-right: 8px;
     }
-    .sample-btn:hover { background: #475569; }
-    .analyze-btn {
-      width: 100%;
-      padding: 13px;
-      border: none;
-      border-radius: 10px;
-      background: #0284c7;
-      color: #ffffff;
-      font-size: 16px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.2s;
+    button:hover {
+      background-color: #444;
     }
-    .analyze-btn:hover { background: #0369a1; }
-    .analyze-btn:disabled { background: #475569; cursor: not-allowed; }
-    #result {
-      margin-top: 20px;
-      padding: 16px;
-      border-radius: 10px;
+    button.clear-btn {
+      background-color: #fff;
+      color: #222;
+      border: 1px solid #bbb;
+    }
+    button.clear-btn:hover {
+      background-color: #eee;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    #output {
+      margin-top: 18px;
+      padding: 12px;
+      border: 1px solid #ccc;
       display: none;
+      font-size: 14px;
     }
-    .spam {
-      background: rgba(239, 68, 68, 0.15);
-      border: 1px solid #ef4444;
-      color: #fecaca;
+    .spam-box {
+      border-color: #b91c1c;
+      background-color: #fef2f2;
+      color: #991b1b;
     }
-    .ham {
-      background: rgba(34, 197, 94, 0.15);
-      border: 1px solid #22c55e;
-      color: #bbf7d0;
+    .ham-box {
+      border-color: #15803d;
+      background-color: #f0fdf4;
+      color: #166534;
     }
-    .error {
-      background: rgba(245, 158, 11, 0.15);
-      border: 1px solid #f59e0b;
-      color: #fde68a;
+    .err-box {
+      border-color: #b45309;
+      background-color: #fffbeb;
+      color: #92400e;
     }
-    .result-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
-    .result-meta { font-size: 13px; opacity: 0.9; }
-    .footer {
-      margin-top: 22px;
+    .meta {
+      margin-top: 20px;
       font-size: 12px;
-      color: #64748b;
-      text-align: center;
+      color: #777;
+      border-top: 1px solid #eee;
+      padding-top: 10px;
     }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Serverless Spam Classifier</h1>
-    <p class="subtitle">TF-IDF + Logistic Regression deployed via Serverless Python API</p>
+  <div class="container">
+    <h2>SMS / Email Spam Classifier</h2>
+    <p class="info">Enter a message below to check whether it is Spam or Ham.</p>
 
-    <textarea id="userInput" placeholder="Paste any SMS or email message here..."></textarea>
+    <label for="msgInput">Message Text:</label>
+    <textarea id="msgInput" placeholder="Type or paste message here..."></textarea>
 
-    <div class="samples">
-      <button class="sample-btn" onclick="fillSample('spam')">Try Spam Example</button>
-      <button class="sample-btn" onclick="fillSample('ham')">Try Safe (Ham) Example</button>
+    <div class="buttons">
+      <button id="checkBtn" onclick="classifyText()">Check Message</button>
+      <button class="clear-btn" onclick="clearAll()">Clear</button>
     </div>
 
-    <button id="analyzeBtn" class="analyze-btn" onclick="checkSpam()">Analyze Message</button>
+    <div id="output"></div>
 
-    <div id="result"></div>
-
-    <div class="footer">Muhammad Hashim Abbas (FA23-BCE-015) — Serverless ML Deployment</div>
+    <div class="meta">
+      Submitted by: Muhammad Hashim Abbas (FA23-BCE-015)
+    </div>
   </div>
 
   <script>
-    function fillSample(type) {
-      const box = document.getElementById("userInput");
-      if (type === "spam") {
-        box.value = "URGENT! You have won a FREE $1,000 cash prize. Claim now by clicking this link!";
-      } else {
-        box.value = "Hey, are we still meeting at the university lab at 2 PM to review our assignment?";
-      }
+    function clearAll() {
+      document.getElementById("msgInput").value = "";
+      const out = document.getElementById("output");
+      out.style.display = "none";
+      out.innerHTML = "";
     }
 
-    async function checkSpam() {
-      const message = document.getElementById("userInput").value.trim();
-      const resultBox = document.getElementById("result");
-      const btn = document.getElementById("analyzeBtn");
+    async function classifyText() {
+      const text = document.getElementById("msgInput").value.trim();
+      const out = document.getElementById("output");
+      const btn = document.getElementById("checkBtn");
 
-      if (!message) {
-        resultBox.style.display = "block";
-        resultBox.className = "error";
-        resultBox.innerHTML = `<div class="result-title">Empty Input</div><div class="result-meta">Please enter a message first.</div>`;
+      if (!text) {
+        out.style.display = "block";
+        out.className = "err-box";
+        out.innerHTML = "<strong>Warning:</strong> Please enter a message first.";
         return;
       }
 
       btn.disabled = true;
-      btn.textContent = "Analyzing...";
+      btn.textContent = "Checking...";
 
       try {
-        const response = await fetch("/api/predict", {
+        const res = await fetch("/api/predict", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: message })
+          body: JSON.stringify({ text: text })
         });
-        const data = await response.json();
-        resultBox.style.display = "block";
+        const data = await res.json();
+        out.style.display = "block";
 
-        if (!response.ok) {
-          resultBox.className = "error";
-          resultBox.innerHTML = `<div class="result-title">Error</div><div class="result-meta">${data.error || "Request failed"}</div>`;
+        if (!res.ok) {
+          out.className = "err-box";
+          out.innerHTML = "<strong>Error:</strong> " + (data.error || "Request failed.");
         } else {
-          resultBox.className = data.is_spam ? "spam" : "ham";
-          resultBox.innerHTML = `
-            <div class="result-title">Prediction: ${data.classification}</div>
-            <div class="result-meta">Confidence: ${data.confidence}% | Spam Probability: ${data.spam_probability}%</div>
-          `;
+          out.className = data.is_spam ? "spam-box" : "ham-box";
+          out.innerHTML =
+            "<strong>Result: " + data.classification + "</strong><br>" +
+            "Confidence: " + data.confidence + "% (Spam Probability: " + data.spam_probability + "%)";
         }
-      } catch (err) {
-        resultBox.style.display = "block";
-        resultBox.className = "error";
-        resultBox.innerHTML = `<div class="result-title">Connection Error</div><div class="result-meta">Could not reach the serverless API.</div>`;
+      } catch (e) {
+        out.style.display = "block";
+        out.className = "err-box";
+        out.innerHTML = "<strong>Error:</strong> Unable to connect to API.";
       } finally {
         btn.disabled = false;
-        btn.textContent = "Analyze Message";
+        btn.textContent = "Check Message";
       }
     }
   </script>
