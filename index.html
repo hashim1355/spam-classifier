@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Serverless Spam Classifier</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 32px;
+      width: 100%;
+      max-width: 620px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      color: #f8fafc;
+    }
+    .subtitle {
+      margin: 0 0 22px;
+      font-size: 14px;
+      color: #94a3b8;
+    }
+    textarea {
+      width: 100%;
+      height: 130px;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 15px;
+      resize: vertical;
+      outline: none;
+    }
+    textarea:focus { border-color: #38bdf8; }
+    .samples {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0 18px;
+      flex-wrap: wrap;
+    }
+    .sample-btn {
+      background: #334155;
+      color: #cbd5e1;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .sample-btn:hover { background: #475569; }
+    .analyze-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      background: #0284c7;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .analyze-btn:hover { background: #0369a1; }
+    .analyze-btn:disabled { background: #475569; cursor: not-allowed; }
+    #result {
+      margin-top: 20px;
+      padding: 16px;
+      border-radius: 10px;
+      display: none;
+    }
+    .spam {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid #ef4444;
+      color: #fecaca;
+    }
+    .ham {
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px solid #22c55e;
+      color: #bbf7d0;
+    }
+    .error {
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid #f59e0b;
+      color: #fde68a;
+    }
+    .result-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+    .result-meta { font-size: 13px; opacity: 0.9; }
+    .footer {
+      margin-top: 22px;
+      font-size: 12px;
+      color: #64748b;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Serverless Spam Classifier</h1>
+    <p class="subtitle">TF-IDF + Logistic Regression deployed via Serverless Python API</p>
+
+    <textarea id="userInput" placeholder="Paste any SMS or email message here..."></textarea>
+
+    <div class="samples">
+      <button class="sample-btn" onclick="fillSample('spam')">Try Spam Example</button>
+      <button class="sample-btn" onclick="fillSample('ham')">Try Safe (Ham) Example</button>
+    </div>
+
+    <button id="analyzeBtn" class="analyze-btn" onclick="checkSpam()">Analyze Message</button>
+
+    <div id="result"></div>
+
+    <div class="footer">Muhammad Hashim Abbas (FA23-BCE-015) — Serverless ML Deployment</div>
+  </div>
+
+  <script>
+    function fillSample(type) {
+      const box = document.getElementById("userInput");
+      if (type === "spam") {
+        box.value = "URGENT! You have won a FREE $1,000 cash prize. Claim now by clicking this link!";
+      } else {
+        box.value = "Hey, are we still meeting at the university lab at 2 PM to review our assignment?";
+      }
+    }
+
+    async function checkSpam() {
+      const message = document.getElementById("userInput").value.trim();
+      const resultBox = document.getElementById("result");
+      const btn = document.getElementById("analyzeBtn");
+
+      if (!message) {
+        resultBox.style.display = "block";
+        resultBox.className = "error";
+        resultBox.innerHTML = `<div class="result-title">Empty Input</div><div class="result-meta">Please enter a message first.</div>`;
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Analyzing...";
+
+      try {
+        const response = await fetch("/api/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: message })
+        });
+        const data = await response.json();
+        resultBox.style.display = "block";
+
+        if (!response.ok) {
+          resultBox.className = "error";
+          resultBox.innerHTML = `<div class="result-title">Error</div><div class="result-meta">${data.error || "Request failed"}</div>`;
+        } else {
+          resultBox.className = data.is_spam ? "spam" : "ham";
+          resultBox.innerHTML = `
+            <div class="result-title">Prediction: ${data.classification}</div>
+            <div class="result-meta">Confidence: ${data.confidence}% | Spam Probability: ${data.spam_probability}%</div>
+          `;
+        }
+      } catch (err) {
+        resultBox.style.display = "block";
+        resultBox.className = "error";
+        resultBox.innerHTML = `<div class="result-title">Connection Error</div><div class="result-meta">Could not reach the serverless API.</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Analyze Message";
+      }
+    }
+  </script>
+</body>
+</html>
